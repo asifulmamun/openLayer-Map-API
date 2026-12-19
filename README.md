@@ -1,117 +1,82 @@
-# OpenLayer-GIS Test
-This is testing for layer create with OpenLayer
+# OpenLayers Map API (practice)
 
-# With docker-compose method - easy way
+A small practice project that shows an [OpenLayers](https://openlayers.org/) map in the browser. The map has two tile layers: **OpenCycleMap** (from Thunderforest) and **OpenSeaMap** sea marks drawn on top. The page is served and built with [Vite](https://vite.dev/). The code follows the OpenLayers "Localized OpenStreetMap" example.
 
-#### Build
-```
-docker-compose up -d
-```
+The repo also holds a first try at running the project in Docker, which is not finished (see Known issues).
 
-### Rebuild - If any change in docker file
-```
-docker-compose up -d --build
-```
+## Who and when
 
+Made by **asifulmamun** on **30 September 2023**, in two commits: `69b0a08` "openlayer try" and `d16d7e3` "docker problem". Docs and fixes were added on 19 December 2026.
 
-# Trying to Ready Environment
-## Docker method only for container based development
-Need to enter the contaner shell and then work under the container, best practice because, if change any localfolder under container shell not sync and if change under container shell the local dir not sync or notify.
-It's just for checking or practice purpose. Otherwise use the docker-compose method.
+## What you need
 
-### node install with docker
-docker build -t <docker image name> <path>
-```
-docker build -t openlayer .
-```
+- [Node.js](https://nodejs.org/) 20.19 or newer (22.12+ also works) with npm.
+- Optional: a free [Thunderforest API key](https://www.thunderforest.com/docs/apikeys/) to see the cycle map tiles.
 
-### Enter to inner of image
+## Run it step by step
 
-Check Images
-```
-docker images
-```
+1. Get the code:
+   ```
+   git clone https://github.com/asifulmamun/openLayer-Map-API.git
+   cd openLayer-Map-API
+   ```
+2. Install the packages:
+   ```
+   npm install
+   ```
+3. Start the dev server:
+   ```
+   npm start
+   ```
+4. Open the address Vite prints, usually http://localhost:5173. You should see a map near Saint-Nazaire, France.
+5. Optional, to see the cycle map: open `main.js` and put your Thunderforest key after `?apikey=` in place of the placeholder text. Do not commit a real key.
+6. To make a static build:
+   ```
+   npm run build
+   ```
+   The files are written to `dist/`. Serve that folder with any static web server (for example `npx vite preview`).
 
-Result
-```
-asifulmamun-office@AMD-R7:/var/www/openLayer-map-api$ docker images
-REPOSITORY              TAG       IMAGE ID       CREATED          SIZE
-openlayer               latest    14af6dca4abc   32 seconds ago   182MB
-```
+Without a key the OpenCycleMap layer shows "API Key Required" tiles; the OpenSeaMap layer works without a key.
 
-Docker Image Run RUN
-docker run <imagName>
-```
-docker run openlayer
-```
+## Files
 
+| File | What it does |
+|---|---|
+| `index.html` | The page with the `#map` div |
+| `main.js` | Builds the map, its two layers and the view |
+| `package.json` | OpenLayers 8.1.0 and Vite; `start` and `build` scripts |
+| `Dockerfile`, `docker-compose.yml` | Unfinished Docker setup |
+| `app.js` | Unused hello-world file |
 
-#### Run container with sh/bash
-docker run -it --name <containerName> <imgName> sh
-```
-docker run -it --name openlayercontainer openlayer sh
-```
+More detail: [docs/analysis.md](docs/analysis.md), [docs/architecture.md](docs/architecture.md), [docs/structure.md](docs/structure.md). AI agents start at [AGENTS.md](AGENTS.md).
 
-#### Start/Run again exist container
-docker start <containerName/ID>
-```
-docker start openlayercontainer
-```
+## Docker notes (unfinished)
 
-Run
-docker exec -it <containerName/ID> sh
-```
-docker exec -it openlayercontainer sh
-```
+`docker-compose up -d` builds an image from `node:alpine` and copies the code into it, but the container stops right away because nothing is started inside it. Use the npm steps above to run the map.
 
-Stop
+Useful commands from the original notes:
+
 ```
+docker-compose up -d            # build and start
+docker-compose up -d --build    # rebuild after a Dockerfile change
+docker build -t openlayer .     # build the image only
+docker images                   # list images
+docker run -it --name openlayercontainer openlayer sh   # open a shell in a new container
+docker start openlayercontainer                         # start it again
+docker exec -it openlayercontainer sh                   # shell into a running container
 docker stop openlayercontainer
+docker ps -a                    # list all containers
 ```
 
-Run with port - skipped result, if don't want to skip result try without `-d` flag
-docker run -d -p 3000:3000 --name <containerName> <imgName>
-```
-docker run -d -p 3000:3000 --name openlayercontainer openlayer
-```
+## Changelog — fixes applied
 
-See all containers
-```
-docker ps -a
-```
+- `82e0638` (2026-12-19): Vite updated from `^3.2.3` to `^7.3.8`. The old Vite dev server and its esbuild had public security advisories that could let other websites read files or responses from a running dev server; `npm audit` now reports no issues. The app code did not change. Also filled the empty `.gitignore` (`node_modules/`, `dist/`, `.env` files) and added a `.dockerignore`.
+- 2026-12-19: Added this README, `AGENTS.md`, `CLAUDE.md`, `skills/` and `docs/`.
 
-Log check of container
-docker logs <containerName>
-```
-docker logs openlayercontainer
-```
+## Known issues / security notes
 
-Delete container
-docker rm <containerName>
-```
-docker rm openlayercontainer
-```
-
-Forces
-docker rmi -f <containerName>
-```
-docker rmi -f openlayercontainer
-```
-
-Delete Image
-docker rmi <imgName>
-```
-docker rmi openlayer
-```
-
-Forces
-docker rmi -f <imgName>
-```
-docker rmi -f openlayer
-```
-
-Logs
-docker logs <imgID/Imagename>
-```
-docker logs c53d45ca8a5e
-```
+- **Thunderforest key missing.** `main.js` has placeholder text instead of an API key, so the cycle map layer does not show real tiles. No real key was ever committed to this repo. If you add one, keep it out of git (for example a git-ignored `.env` with `VITE_THUNDERFOREST_API_KEY`).
+- **Docker does not serve the app.** The `Dockerfile` has no `CMD`, the compose file mounts the code at `/var/www` while the image uses `/app`, and no port is mapped.
+- Vite now needs Node.js 20.19+ or 22.12+.
+- No `package-lock.json` is committed, so installs pick the newest matching versions.
+- Keep the Vite dev server on your own machine; do not start it with `--host` on a shared network.
